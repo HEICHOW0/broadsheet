@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { Upload, Check, Table2, ChevronDown } from 'lucide-react'
+import { Upload, Check, Table2, ChevronDown, ChartBar, ChartColumn, ChartLine } from 'lucide-react'
 import { samples } from '../data/sampleDatasets'
 
-export const orders = { desc: 'High to low', asc: 'Low to high', original: 'Original order' }
+const orders = { desc: 'High to low', asc: 'Low to high', original: 'Original order' }
+const types = [['horizontal', 'Horizontal Bar', ChartBar], ['vertical', 'Vertical Bar', ChartColumn], ['line', 'Line', ChartLine]]
 
-export default function Sidebar({ columns, config, change, active, load, error }) {
+export default function Sidebar({ columns, config, change, active, load, error, chart, updateChart }) {
   const [drag, setDrag] = useState(false)
   const metrics = columns.filter(c => c.type === 'metric').map(c => c.name)
   const counting = config.aggMethod === 'COUNT'
@@ -44,7 +45,7 @@ export default function Sidebar({ columns, config, change, active, load, error }
         </button>
       })}
     </section>
-    <section>
+    <section className="pivot border-b">
       <h2><span>02</span>Pivot Controls</h2>
       {fields.map(([key, label, values, names]) =>
         <label className="field block" key={key}>{label}
@@ -63,6 +64,22 @@ export default function Sidebar({ columns, config, change, active, load, error }
           {key === 'metricCol' && counting && <small className="block mt-1 font-normal text-muted">Not used in COUNT mode</small>}
         </label>
       )}
+    </section>
+    <section>
+      <h2><span>03</span>Chart &amp; Narrative</h2>
+      <fieldset>
+        <legend className="field mb-2">Chart Type</legend>
+        <div className="chart-types">
+          {types.map(([type, label, Icon]) =>
+            <button key={type} aria-pressed={chart.type === type} onClick={() => updateChart({ type })}>
+              <Icon size={18}/>{label}
+            </button>)}
+        </div>
+      </fieldset>
+      <label className="chart-toggle"><input type="checkbox" checked={chart.benchmark}
+        onChange={e => updateChart({ benchmark: e.target.checked })}/>Show benchmark line</label>
+      <label className="chart-toggle"><input type="checkbox" checked={chart.labels}
+        onChange={e => updateChart({ labels: e.target.checked })}/>Show direct data labels</label>
     </section>
   </aside>
 }
