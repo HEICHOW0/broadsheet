@@ -17,6 +17,20 @@ export function tagPositions(tags, center, width) {
   })
 }
 
+// Find the highest part of the polyline under the label, including its two edges.
+export function lineLabelY(ys, index, step, width, shift = 0) {
+  const radius = width / 2 + 3
+  const start = Math.max(0, index + (shift - radius) / step)
+  const end = Math.min(ys.length - 1, index + (shift + radius) / step)
+  let baseline = ys[index] - 16
+  for (let i = Math.floor(start); i < Math.ceil(end); i++) {
+    const slope = ys[i + 1] - ys[i]
+    const edge = slope < 0 ? Math.min(end, i + 1) : Math.max(start, i)
+    baseline = Math.min(baseline, ys[i] + slope * (edge - i) - 9)
+  }
+  return baseline
+}
+
 // Preserve every value that fits, giving selected points first choice of space.
 export function valuePositions(labels) {
   const occupied = []

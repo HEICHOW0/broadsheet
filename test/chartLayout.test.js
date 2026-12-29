@@ -1,7 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { aggregateData } from '../src/utils/dataEngine.js'
-import { benchmarkValue, fitLabel, tagPositions, valuePositions, valueScale } from '../src/utils/chartLayout.js'
+import { benchmarkValue, fitLabel, lineLabelY, tagPositions, valuePositions, valueScale } from '../src/utils/chartLayout.js'
+
+test('line values clear shallow, steep and edge-clamped segments', () => {
+  assert.equal(lineLabelY([100], 0, 80, 44), 84)
+  assert.equal(lineLabelY([100, 105], 0, 80, 44), 84)
+  assert.equal(lineLabelY([40, 200], 1, 80, 44), 141)
+  assert.equal(lineLabelY([200, 40], 0, 80, 44, 10), 121)
+})
 
 test('adjacent focus tags wrap inside the viewport and reuse free lanes', () => {
   const tags = tagPositions(['13.0% share', '+67.3% vs avg', '', '8.6% share'], i => i * 60 + 10, 200)

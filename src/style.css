@@ -45,7 +45,16 @@ aside h2 span { @apply text-red font-mono; font-size:13px; letter-spacing:.05em 
 .field + .field { margin-top:14px }
 select { @apply text-ink font-normal font-mono; height:38px; font-size:13px }
 main { padding:30px clamp(26px,3.3vw,68px) 44px }
-.canvas { padding:24px clamp(16px,2.2vw,36px) 14px; overflow-wrap:anywhere }
+.canvas { --inset:clamp(16px,2.2vw,36px); padding:24px var(--inset) 0; overflow-wrap:anywhere }
+.canvas:not(:has(.export-bar)) { padding-bottom:20px }
+header h1 { flex-shrink:0 }
+.editable,.copy-editor { display:block; max-width:100%; min-width:3ch; min-height:1lh; text-align:left; font:inherit; letter-spacing:inherit; text-transform:inherit; white-space:pre-wrap; color:inherit }
+.editable:enabled { cursor:text }
+.chart-tools .meta :is(.editable,.copy-editor) { text-transform:uppercase }
+.editable:hover { text-decoration:underline dashed var(--color-muted) 1px; text-underline-offset:4px }
+.copy-editor { width:100%; field-sizing:content; resize:vertical; background:var(--color-paper) }
+.chart-tools .meta:has(.copy-editor) { flex:1 1 320px }
+.source { margin-top:7px; font:11px/1.5 var(--font-mono); color:var(--color-muted) }
 .chart-tools,.focus-tools,.hint,.focus-tools button { display:flex; align-items:center; gap:7px }
 .chart-tools,.focus-tools { flex-wrap:wrap; color:var(--color-muted); font-size:12px }
 .chart-tools { justify-content:space-between; min-height:30px; gap:6px 14px }
@@ -54,7 +63,7 @@ main { padding:30px clamp(26px,3.3vw,68px) 44px }
 .focus-tools { gap:6px 12px }
 .focus-tools button { color:var(--color-slate); font-weight:600; min-height:30px }
 .focus-tools button:hover { text-decoration:underline }
-.focus-tools input { width:164px; max-width:100%; border-bottom:1px solid var(--color-rule); padding:5px 0; color:var(--color-ink) }
+.focus-tools input { width:clamp(240px,22vw,360px); max-width:100%; border-bottom:1px solid var(--color-rule); padding:5px 0; color:var(--color-ink) }
 .chart-headline { margin:15px 0 6px; font-size:clamp(26px,2.5vw,41px); line-height:1.12; text-wrap:balance; font-variant-numeric:proportional-nums }
 .chart-headline .figure { font-variant-numeric:proportional-nums; letter-spacing:normal }
 .subtitle { font-size:13px; color:var(--color-muted) }
@@ -86,7 +95,33 @@ main { padding:30px clamp(26px,3.3vw,68px) 44px }
 .selected .category,.selected .value { font-weight:700 }
 .tag,.value,.benchmark { paint-order:stroke; stroke:var(--color-surface); stroke-width:4px; stroke-linejoin:round }
 .tag { font-size:10.5px; font-weight:600; fill:var(--color-red) }
-.readout { border-top:1px solid var(--color-rule); padding-top:10px; margin-top:8px; font-size:11px; color:var(--color-muted) }
+.readout { border-top:1px solid var(--color-rule); padding:9px 0; margin-top:12px; font-size:11px; color:var(--color-muted) }
+.export-bar,.export-settings,.export-actions,.segments,.export-bar button,.export-bar label { display:flex; align-items:center }
+.export-bar { position:relative; margin:0 calc(-1 * var(--inset)); padding:13px var(--inset); border-top:1px solid var(--color-rule); justify-content:space-between; font-size:12px; font-weight:500; color:var(--color-slate) }
+.export-bar,.export-settings { flex-wrap:wrap; gap:12px }
+.export-actions { gap:7px; margin-left:auto }
+.export-bar button,.export-bar label { gap:6px; min-height:35px; padding:0 11px; white-space:nowrap; justify-content:center }
+.export-bar label { cursor:pointer; accent-color:var(--color-slate) }
+.transparent-options { display:flex; flex-wrap:wrap; align-items:center; gap:6px }
+.transparent-options :is(label,button) { padding-inline:7px }
+.transparent-options .segments button:last-child[aria-pressed=true] { color:var(--color-paper); background:var(--color-slate) }
+.export-bar button { border:1px solid var(--color-rule) }
+.segments button + button { margin-left:-1px }
+.export-bar button:hover { background:var(--color-paper); border-color:var(--color-muted) }
+.segments button[aria-pressed=true] { background:var(--color-paper); border-color:var(--color-slate); position:relative; font-weight:600; z-index:1 }
+.export-actions button:first-child { background:var(--color-slate); border-color:var(--color-slate); color:var(--color-surface); font-weight:600 }
+.export-actions button:first-child:hover { background:var(--color-ink) }
+.export-actions button:disabled { cursor:wait }
+.export-notice:not(:empty) { position:absolute; bottom:100%; right:var(--inset); left:var(--inset); background:var(--color-surface); padding:8px 0; font-weight:600 }
+.canvas:has(.export-notice:not(:empty)) .readout { visibility:hidden }
+@media(max-width:600px){
+  .export-bar button { padding-inline:7px; font-size:11px; min-height:42px }
+  .export-actions,.segments { width:100% }
+  .export-settings { flex:1 }
+  .export-bar button { flex:auto }
+  .export-notice:not(:empty) { position:static; width:100% }
+  .canvas:has(.export-notice:not(:empty)) .readout { display:none }
+}
 .chart-types { display:grid; grid-template-columns:1.35fr 1.15fr .7fr; margin-bottom:10px }
 .chart-types button { display:grid; justify-items:center; align-content:center; gap:5px; border:1px solid var(--color-rule); color:var(--color-slate); font-size:11px; font-weight:500; min-height:58px }
 .chart-types button + button { border-left:0 }

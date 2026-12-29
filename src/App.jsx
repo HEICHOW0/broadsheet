@@ -40,11 +40,11 @@ export default function App() {
     <a href="#workspace" className="sr-only focus:not-sr-only">Skip to results</a>
     <header className="flex items-center gap-5 border-b bg-surface px-6">
       <h1 className="flex items-center gap-2"><Newspaper size={25} className="text-red"/>BROADSHEET</h1>
-      <span className="meta hidden md:flex items-center gap-2 border-l pl-5">
+      <span className="meta hidden lg:flex shrink-0 items-center gap-2 border-l pl-5">
         <ShieldCheck size={15}/>100% LOCAL · GLASS-BOX ENGINE
       </span>
-      <span className="ml-auto flex min-w-0 items-center gap-2 font-mono text-xs text-slate">
-        <FileSpreadsheet size={16} className="shrink-0"/><span className="truncate" title={file}>{file}</span>
+      <span className="ml-auto flex min-w-0 items-center gap-2 pr-2 font-mono text-xs text-slate">
+        <FileSpreadsheet size={16} className="shrink-0"/><span className="min-w-0 truncate" title={file}>{file}</span>
       </span>
     </header>
     <div className="layout">

@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { MousePointer2, X } from 'lucide-react'
-import { benchmarkValue, fitLabel, tagPositions, tickText, valuePositions, valueScale } from '../utils/chartLayout'
+import ExportBar from './ExportBar'
+import { benchmarkValue, fitLabel, lineLabelY, tagPositions, tickText, valuePositions, valueScale } from '../utils/chartLayout'
 
 const whole = new Intl.NumberFormat('en-US')
 const decimal = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -36,13 +37,44 @@ function headline(rows, focus, config, format) {
     {detail != null && <span className="figure text-red"> ({comparison(row, avg)})</span>}</>
 }
 
+function Editable({ field, custom, onSave, children }) {
+  const [draft, setDraft] = useState(null)
+  const original = useRef('')
+  const label = 'Edit ' + field
+  if (draft !== null) return <textarea autoFocus rows={1} data-field={field} aria-label={label} className="copy-editor"
+    value={draft} onChange={e => setDraft(e.target.value)}
+    onFocus={e => e.target.select()}
+    onKeyDown={e => {
+      if (e.nativeEvent.isComposing) return
+      if (e.key === 'Escape') { e.preventDefault(); setDraft(null) }
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); e.currentTarget.blur() }
+    }}
+    onBlur={() => {
+      const next = field === 'kicker' ? draft.trim().toUpperCase() : draft.trim()
+      if (draft.trim() !== original.current) onSave(next)
+      setDraft(null)
+    }}/>
+  return <button className="editable" data-field={field} aria-label={label}
+    onClick={e => {
+      original.current = e.currentTarget.textContent
+      setDraft(original.current)
+    }}>{custom ?? children}</button>
+}
+
 export default function EditorialChart({ result, config, chart, file }) {
+  const card = useRef(null)
+  const [overrides, setOverrides] = useState({})
   const [highlightedLabels, setHighlights] = useState(new Set())
   const [note, setNote] = useState('')
   const [hover, setHover] = useState(null)
   const [keyboard, setKeyboard] = useState(null)
   const { aggregatedRows: rows, audit, groupCount, total } = result
   const { aggMethod, metricCol, groupByCol, sortBy } = config
+  useLayoutEffect(() => { setOverrides({}) }, [metricCol, aggMethod])
+  const edit = field => ({
+    field, custom: overrides[field],
+    onSave: text => setOverrides(old => ({ ...old, [field]: text })),
+  })
   const avg = aggMethod === 'AVG'
   const format = avg || !Number.isInteger(total) || rows.some(row => !Number.isInteger(row.value)) ? decimal : whole
   const focus = rows.filter(row => highlightedLabels.has(row.label))
@@ -79,21 +111,26 @@ export default function EditorialChart({ result, config, chart, file }) {
 
   const scope = rows.length === groupCount ? groupCount + (groupCount === 1 ? ' group' : ' groups')
     : (sortBy === 'desc' ? 'Top ' : sortBy === 'asc' ? 'Bottom ' : 'First ') + rows.length + ' of ' + groupCount
-  return <section className="canvas border bg-surface" aria-label="Interactive editorial chart">
+  return <section ref={card} className="canvas border bg-surface" aria-label="Interactive editorial chart">
     <div className="chart-tools">
-      <div className="meta">{aggMethod} {aggMethod !== 'COUNT' && metricCol} by {groupByCol} · {scope}</div>
-      {active ? <div className="focus-tools">
-        <span className="font-mono text-red">{focus.length} selected</span>
-        <button onClick={() => { setHighlights(new Set()); setNote('') }}><X size={13}/>Clear focus</button>
-        <input aria-label="Callout note" placeholder="Add callout note..." value={note} onChange={e => setNote(e.target.value)}/>
-      </div> : <span className="hint"><MousePointer2 size={13}/>Click any bar or point to highlight</span>}
+      <div className="meta"><Editable {...edit('kicker')}>{aggMethod === 'COUNT' ? 'COUNT' : aggMethod + ' ' + metricCol} by {groupByCol} · {scope}</Editable></div>
+      <div className="focus-tools">
+        {Object.keys(overrides).length > 0 && <button onClick={() => setOverrides({})}>Reset text</button>}
+        {active ? <>
+          <span className="font-mono text-red">{focus.length} selected</span>
+          <button onClick={() => { setHighlights(new Set()); setNote('') }}><X size={13}/>Clear focus</button>
+          <input aria-label="Callout note" placeholder="Add callout note..." value={note} onChange={e => setNote(e.target.value)}/>
+        </> : <span className="hint"><MousePointer2 size={13}/>Click any bar or point to highlight</span>}
+      </div>
     </div>
-    <h2 className="chart-headline">{headline(rows, focus, config, format)}</h2>
-    <p className="subtitle">Based on <span>{whole.format(audit.validRowsUsed)}</span> valid rows from <span>{file}</span> (<span>{audit.excludedRows.length}</span> excluded)</p>
+    <h2 className="chart-headline"><Editable {...edit('headline')}>{headline(rows, focus, config, format)}</Editable></h2>
+    <p className="subtitle"><Editable {...edit('subtitle')}>Based on <span>{whole.format(audit.validRowsUsed)}</span> valid rows from <span>{file}</span> (<span>{audit.excludedRows.length}</span> excluded)</Editable></p>
     {active && note.trim() && <p className="callout">{note}</p>}
     {!!rows.length && <>
       <Plot {...{ rows, chart, benchmark, avg, format, interaction, highlightedLabels, groupByCol }}/>
+      <p className="source"><Editable {...edit('source')}>Source: {file} · Local Glass-Box Engine</Editable></p>
       <div className="readout" role="status">{current ? description(current) : 'Hover or focus a category for details'}</div>
+      <ExportBar card={card} config={config}/>
     </>}
   </section>
 }
@@ -123,7 +160,7 @@ function Plot({ rows, chart, benchmark, avg, format, interaction, highlightedLab
   const meanText = benchmark == null ? '' : (avg ? 'Overall avg: ' : 'Group mean: ') +
     (avg ? decimal : whole).format(benchmark)
   const meanWidth = meanText.length * 7 + 10
-  const top = horizontal ? (benchmark == null ? 6 : 28) : 30
+  const top = horizontal ? (benchmark == null ? 6 : 28) : line ? 36 : 30
   const rowHeight = Math.max(40, Math.min(62, 320 / rows.length))
   const height = horizontal ? rows.length * rowHeight : Math.min(345, Math.max(235, available * 0.38))
   const bottom = top + height
@@ -145,13 +182,17 @@ function Plot({ rows, chart, benchmark, avg, format, interaction, highlightedLab
   const fullHeight = bottom + (horizontal ? 31 : 68 + lastLane * 16)
   const labelStride = Math.max(1, Math.ceil(39 / step))
   const clampX = (x, size) => Math.max(size / 2 + 3, Math.min(x, width - size / 2 - 3))
-  const positions = horizontal ? [] : valuePositions(data.map(({ row, value, tag }, i) => ({
-    x: clampX(center(i), numberWidth),
-    y: y(row.value) + (row.value < 0 && !line ? 17 : -11),
-    width: value.length * 7.6,
-    selected: Boolean(tag),
-    below: row.value < 0 && !line,
-  })))
+  const nodeYs = line ? values.map(y) : []
+  const positions = horizontal ? [] : valuePositions(data.map(({ row, value, tag }, i) => {
+    const x = clampX(center(i), numberWidth)
+    const labelWidth = value.length * 7.6
+    const below = row.value < 0 && !line
+    // The exporter reads these exact SVG coordinates, including slope clearance.
+    return {
+      x, width: labelWidth, selected: Boolean(tag), below,
+      y: line ? lineLabelY(nodeYs, i, step, labelWidth, x - center(i)) : y(row.value) + (below ? 17 : -11),
+    }
+  }))
   const rule = v => horizontal
     ? { x1: axis(v), x2: axis(v), y1: top, y2: bottom }
     : { x1: left, x2: width - right, y1: axis(v), y2: axis(v) }
